@@ -5,7 +5,8 @@ from a Nikon D800 to a finished sRGB image, first as a CPU reference and then on
 Metal**. Each stage is checked against reference numbers and, eventually, scored with objective
 image-quality metrics.
 
-> **Status:** early work in progress, Milestone 0 (project setup and first GPU kernel).
+> **Status:** early work in progress, Milestone 0 (project setup and first GPU kernel). Done so
+> far: build system, test framework, and the core image types (`Mosaic`, `RgbImage`).
 
 ## Pipeline
 
@@ -32,9 +33,17 @@ roadmap is in the [design document](docs/superpowers/specs/2026-11-08-metal-isp-
 git clone --recurse-submodules <repo-url>
 ```
 
-## Build
+## Build and test
 
-Coming in the next step (first CMake build and tests).
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+Use `-DCMAKE_BUILD_TYPE=Release` (in a separate folder such as `build-release/`) for timing runs.
+Tests use [doctest](https://github.com/doctest/doctest). Run `./build/isp_tests` directly for its
+per-case summary.
 
 ## Data
 

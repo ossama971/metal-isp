@@ -9,7 +9,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 add_library(isp_core STATIC src/image.cpp)
 target_include_directories(isp_core PUBLIC src)
-target_compile_options(isp_core PRIVATE -Wall -Wextra -Wpendantic)
+target_compile_options(isp_core PRIVATE -Wall -Wextra -Wpedantic)
 
 
 add_executable(isp_tests tests/test_main.cpp tests/test_image.cpp)
