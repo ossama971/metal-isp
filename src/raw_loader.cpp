@@ -64,18 +64,18 @@ RawImage load_raw(const std::string &path)
         }
     }
 
-    image.pixels.assign(image.width * image.height, 0.0f);
+    image.pixels.assign(static_cast<std::size_t>(image.width) * image.height, 0);
     int stride = sizes.raw_pitch / sizeof(rawData.raw_image[0]);
+    const int top = sizes.top_margin;
+    const int left = sizes.left_margin;
     for (int r = 0; r < image.height; r++)
     {
         for (int c = 0; c < image.width; c++)
         {
-            ushort top = sizes.top_margin;
-            ushort left = sizes.left_margin;
             uint16_t pixel = rawData.raw_image[(top + r) * stride + (left + c)];
             image.pixels[r * image.width + c] = pixel;
         }
     }
 
     return image;
-};
+}

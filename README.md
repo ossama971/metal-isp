@@ -6,13 +6,15 @@ Metal**. Each stage is checked against reference numbers and, eventually, scored
 image-quality metrics.
 
 > **Status:** early work in progress, Milestone 0 (project setup and first GPU kernel). Done so
-> far: build system, test framework, and the core image types (`Mosaic`, `RgbImage`).
+> far: build system, test framework, the core image types (`Mosaic`, `RgbImage`), and a RAW loader
+> (`load_raw`) that reads the D800's visible 7378 × 4924 Bayer mosaic and its metadata (black and
+> white level, as-shot white balance, camera matrix, CFA pattern) through LibRaw.
 
 ## Pipeline
 
 | Stage | Method | CPU | GPU (Metal) |
 |---|---|---|---|
-| Unpack RAW | LibRaw (decoding only) | planned | — |
+| Unpack RAW | LibRaw (decoding only) | done | — |
 | Black / white level | metadata, verified on a dark frame | planned | planned |
 | White balance | as-shot, gray patch, gray world | planned | planned |
 | Demosaic | bilinear, Malvar–He–Cutler (2004) | planned | planned |
@@ -43,7 +45,12 @@ ctest --test-dir build --output-on-failure
 
 Use `-DCMAKE_BUILD_TYPE=Release` (in a separate folder such as `build-release/`) for timing runs.
 Tests use [doctest](https://github.com/doctest/doctest). Run `./build/isp_tests` directly for its
-per-case summary.
+per-case summary. Tests that need a raw file print `data missing, skipped` and still pass when
+`data/` has no links, so the suite also runs on a fresh clone.
+
+Build only through CMake. LibRaw's pkg-config flags include `-fopenmp`, which breaks a hand-written
+`clang++ … $(pkg-config --libs libraw)` command. The linker warning
+`ignoring duplicate libraries: '-lc++'` comes from the same file and is harmless.
 
 ## Data
 
