@@ -7,14 +7,19 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-add_library(isp_core STATIC src/image.cpp)
+add_library(isp_core STATIC src/image.cpp src/raw_loader.cpp)
 target_include_directories(isp_core PUBLIC src)
 target_compile_options(isp_core PRIVATE -Wall -Wextra -Wpedantic)
 
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(LIBRAW REQUIRED IMPORTED_TARGET libraw)
+target_link_libraries(isp_core PRIVATE PkgConfig::LIBRAW)
 
-add_executable(isp_tests tests/test_main.cpp tests/test_image.cpp)
+
+add_executable(isp_tests tests/test_main.cpp tests/test_image.cpp tests/test_raw_loader.cpp)
 target_link_libraries(isp_tests PRIVATE isp_core)
 target_include_directories(isp_tests PRIVATE third_party/doctest)
+target_compile_definitions(isp_tests PRIVATE METAL_ISP_DATA_DIR="${CMAKE_SOURCE_DIR}/data")
 
 enable_testing()
 add_test(NAME isp_tests COMMAND isp_tests)
