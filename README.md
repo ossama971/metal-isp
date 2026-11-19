@@ -8,7 +8,8 @@ image-quality metrics.
 > **Status:** early work in progress, Milestone 0 (project setup and first GPU kernel). Done so
 > far: build system, test framework, the core image types (`Mosaic`, `RgbImage`), and a RAW loader
 > (`load_raw`) that reads the D800's visible 7378 × 4924 Bayer mosaic and its metadata (black and
-> white level, as-shot white balance, camera matrix, CFA pattern) through LibRaw.
+> white level, as-shot white balance, camera matrix, CFA pattern) through LibRaw, a PNG writer, and
+> `raw_peek`, a viewer for the raw mosaic.
 
 ## Pipeline
 
@@ -51,6 +52,21 @@ per-case summary. Tests that need a raw file print `data missing, skipped` and s
 Build only through CMake. LibRaw's pkg-config flags include `-fopenmp`, which breaks a hand-written
 `clang++ … $(pkg-config --libs libraw)` command. The linker warning
 `ignoring duplicate libraries: '-lc++'` comes from the same file and is harmless.
+
+## Tools
+
+### `raw_peek`: look at the raw mosaic
+
+```bash
+./build/raw_peek data/DSC_9822.NEF build/mosaic.png                     # whole frame
+./build/raw_peek data/DSC_9822.NEF build/mosaic_crop.png 3000 2000 64 64  # region x y w h
+```
+
+Writes an 8-bit grayscale PNG of the sensor values **before demosaic**. Each pixel is
+`round(255 · √(value / max))`. Dividing by the image's maximum (5307 on DSC_9822) stretches the
+range, and the square root brightens the linear data for display. Zoomed in, the crop shows the
+2×2 RGGB checker. The output matches a rawpy (LibRaw) reference pixel for pixel: 0 mismatches over
+all 7378 × 4924 pixels. Keep crop origins even so the crop keeps the RGGB phase.
 
 ## Data
 
