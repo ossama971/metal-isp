@@ -4,6 +4,10 @@
 #include "image.h"
 #include <cmath>
 #include "io.h"
+#include <algorithm>
+#include <string>
+#include <stdexcept>
+#include <format>
 
 static uint8_t to_display8(uint16_t value, float max_value)
 {

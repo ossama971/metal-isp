@@ -20,6 +20,6 @@ void write_png8(const std::string &path, int width, int height, int channels,
                                     pixels.data(), stride_in_bytes);
     if (stbi_write == 0)
     {
-        throw std::runtime_error("failed to write png" + path);
+        throw std::runtime_error("failed to write png : " + path);
     }
 }

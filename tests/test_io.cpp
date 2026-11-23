@@ -28,7 +28,7 @@ TEST_CASE("write_png8: Writes a PNG file")
 TEST_CASE("write_png8: Throw when file not exists")
 {
     const std::vector<uint8_t> pixels = {255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255};
-    CHECK_THROWS_AS(write_png8("false/path.png", 2, 2, 3, pixels), std::runtime_error);
+    CHECK_THROWS_AS(write_png8("no/path/is/here.png", 2, 2, 3, pixels), std::runtime_error);
 }
 
 TEST_CASE("write_png8: reject wrong pixel count")
