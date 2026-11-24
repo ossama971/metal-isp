@@ -45,14 +45,24 @@ NS::SharedPtr<MTL::ComputePipelineState> MetalContext::make_pipeline(const std::
     NS::SharedPtr<NS::AutoreleasePool> pool = NS::TransferPtr(NS::AutoreleasePool::alloc()->init());
     std::string source_text = read_text_file(shader_path);
     NS::Error *error = nullptr;
+    std::string why;
     NS::SharedPtr<MTL::Library> library = NS::TransferPtr(device_->newLibrary(convert_to_NS(source_text), nullptr, &error));
     if (!library)
+    {
+        why = error ? error->localizedDescription()->utf8String() : "unknown error";
         throw std::runtime_error("failed at: " + shader_path + " with error: " + error->localizedDescription()->utf8String());
+    }
     NS::SharedPtr<MTL::Function> function = NS::TransferPtr(library->newFunction(convert_to_NS(function_name)));
     if (!function)
+    {
+        why = error ? error->localizedDescription()->utf8String() : "unknown error";
         throw std::runtime_error("failed at: " + shader_path + " no such function found with the name: " + function_name);
+    }
     NS::SharedPtr<MTL::ComputePipelineState> pipeline = NS::TransferPtr(device_->newComputePipelineState(function.get(), &error));
     if (!pipeline)
+    {
+        why = error ? error->localizedDescription()->utf8String() : "unknown error";
         throw std::runtime_error("failed at: " + shader_path + " with error: " + error->localizedDescription()->utf8String());
+    }
     return pipeline;
 }

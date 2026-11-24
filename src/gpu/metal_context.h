@@ -7,7 +7,7 @@ class MetalContext
 {
 public:
     MetalContext();
-    MetalContext(const MetalContext &) = delete;            // forbid making a copy costruction (once in the whole program context)
+    MetalContext(const MetalContext &) = delete;            // forbid making a copy construction (once in the whole program context)
     MetalContext &operator=(const MetalContext &) = delete; // no copy assignment (ctxA=ctxB)
 
     MTL::Device *device() const;

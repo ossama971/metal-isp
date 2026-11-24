@@ -35,7 +35,7 @@ TEST_CASE("make_pipeline reports compile errors")
     CHECK_THROWS_WITH_AS(ctx.make_pipeline(path, "broken"), doctest::Contains("program_source"), std::runtime_error);
 }
 
-TEST_CASE("make_pipeline rejects unkown function")
+TEST_CASE("make_pipeline rejects unknown function")
 {
     MetalContext ctx;
     CHECK_THROWS_WITH_AS(ctx.make_pipeline(kInvertPath, "nope"), doctest::Contains("nope"), std::runtime_error);
