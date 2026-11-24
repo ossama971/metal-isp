@@ -8,8 +8,9 @@ image-quality metrics.
 > **Status:** early work in progress, Milestone 0 (project setup and first GPU kernel). Done so
 > far: build system, test framework, the core image types (`Mosaic`, `RgbImage`), and a RAW loader
 > (`load_raw`) that reads the D800's visible 7378 × 4924 Bayer mosaic and its metadata (black and
-> white level, as-shot white balance, camera matrix, CFA pattern) through LibRaw, a PNG writer, and
-> `raw_peek`, a viewer for the raw mosaic.
+> white level, as-shot white balance, camera matrix, CFA pattern) through LibRaw, a PNG writer,
+> `raw_peek`, a viewer for the raw mosaic, and a Metal context (`MetalContext`) that opens the GPU
+> and compiles kernels from `shaders/` at run time. Next: running the first kernel and timing it.
 
 ## Pipeline
 
@@ -67,6 +68,24 @@ Writes an 8-bit grayscale PNG of the sensor values **before demosaic**. Each pix
 range, and the square root brightens the linear data for display. Zoomed in, the crop shows the
 2×2 RGGB checker. The output matches a rawpy (LibRaw) reference pixel for pixel: 0 mismatches over
 all 7378 × 4924 pixels. Keep crop origins even so the crop keeps the RGGB phase.
+
+## GPU (Metal)
+
+GPU code uses [metal-cpp](https://github.com/apple/metal-cpp) from C++. `MetalContext`
+(`src/gpu/metal_context.h`) owns the device and command queue and builds compute pipelines from the
+`.metal` files in `shaders/`. Shaders are **compiled at run time** from source, so the offline Metal
+toolchain isn't needed (build-time compilation comes in Milestone 3). Editing a kernel needs no
+rebuild: rerun the program or the tests. A compile error is reported as an exception carrying the
+Metal compiler's own message (`program_source:line:col: error: …`).
+
+To check that no Objective-C temporaries leak outside an autorelease pool:
+
+```bash
+OBJC_DEBUG_MISSING_POOLS=YES ./build/isp_tests 2>&1 | grep -c "MISSING POOLS"
+```
+
+The expected count is 6, all from one test's direct `device()->name()` call. Around 50 means a
+missing pool.
 
 ## Data
 

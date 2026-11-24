@@ -14,7 +14,7 @@ static std::string read_text_file(const std::string &path)
     return buffer.str();
 }
 
-static const NS::String *convert_to_NS(std::string str)
+static const NS::String *convert_to_NS(const std::string &str)
 {
     return NS::String::string(str.c_str(), NS::UTF8StringEncoding);
 }
@@ -50,9 +50,9 @@ NS::SharedPtr<MTL::ComputePipelineState> MetalContext::make_pipeline(const std::
         throw std::runtime_error("failed at: " + shader_path + " with error: " + error->localizedDescription()->utf8String());
     NS::SharedPtr<MTL::Function> function = NS::TransferPtr(library->newFunction(convert_to_NS(function_name)));
     if (!function)
-        throw std::runtime_error("failed at: " + shader_path + "no such function found with the name: " + function_name);
+        throw std::runtime_error("failed at: " + shader_path + " no such function found with the name: " + function_name);
     NS::SharedPtr<MTL::ComputePipelineState> pipeline = NS::TransferPtr(device_->newComputePipelineState(function.get(), &error));
     if (!pipeline)
-        throw std::runtime_error("failed at: " + shader_path + "with error: " + error->localizedDescription()->utf8String());
+        throw std::runtime_error("failed at: " + shader_path + " with error: " + error->localizedDescription()->utf8String());
     return pipeline;
 }

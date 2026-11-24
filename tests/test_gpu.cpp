@@ -44,5 +44,5 @@ TEST_CASE("make_pipeline rejects unkown function")
 TEST_CASE("make_pipeline rejects missing file")
 {
     MetalContext ctx;
-    CHECK_THROWS_WITH_AS(ctx.make_pipeline("no/correct/path.metal", "invert"), doctest::Contains("no/correct/path.metal"), std::runtime_error);
+    CHECK_THROWS_WITH_AS(ctx.make_pipeline("/no/correct/path.metal", "invert"), doctest::Contains("no/correct/path.metal"), std::runtime_error);
 }
