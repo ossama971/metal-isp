@@ -3,6 +3,8 @@
 #include <filesystem>
 #include <string>
 #include <fstream>
+#include "gpu/invert.h"
+#include <vector>
 
 static const std::string kInvertPath = std::string(METAL_ISP_SHADER_DIR) + "/invert.metal";
 
@@ -45,4 +47,39 @@ TEST_CASE("make_pipeline rejects missing file")
 {
     MetalContext ctx;
     CHECK_THROWS_WITH_AS(ctx.make_pipeline("/no/correct/path.metal", "invert"), doctest::Contains("no/correct/path.metal"), std::runtime_error);
+}
+
+TEST_CASE("invert_gpu matches invert_cpu exactly")
+{
+    MetalContext ctx;
+    const size_t n = 1'000'003;
+    std::vector<float> in(n);
+    for (int i = 0; i < n; i++)
+    {
+        in[i] = static_cast<float>(i % 1000) / 1000.0f;
+    }
+
+    auto cpu = invert_cpu(in);
+    double gpu_ms = -1.0;
+    auto gpu = invert_gpu(ctx, in, &gpu_ms);
+    REQUIRE(gpu.size() == n);
+    size_t mismatch = 0;
+    for (int i = 0; i < n; i++)
+    {
+        if (gpu[i] != cpu[i])
+            ++mismatch;
+    }
+    CHECK(mismatch == 0);
+    CHECK(gpu_ms > 0.0);
+}
+
+TEST_CASE("invert_gpu handles an empty input")
+{
+    MetalContext ctx;
+    std::vector<float> empty;
+    double gpu_ms = -1.0;
+
+    auto out = invert_gpu(ctx, empty, &gpu_ms);
+    CHECK(out.empty());
+    CHECK(gpu_ms == 0);
 }

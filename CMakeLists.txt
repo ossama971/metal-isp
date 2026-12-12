@@ -12,11 +12,13 @@ add_library(isp_core STATIC
             src/raw_loader.cpp
             src/io.cpp 
             src/gpu/metal_impl.cpp
-            src/gpu/metal_context.cpp)
+            src/gpu/metal_context.cpp
+            src/gpu/invert.cpp)
 
 target_include_directories(isp_core PUBLIC src)
 target_include_directories(isp_core SYSTEM PRIVATE third_party/stb)
 target_compile_options(isp_core PRIVATE -Wall -Wextra -Wpedantic)
+target_compile_definitions(isp_core PUBLIC METAL_ISP_SHADER_DIR="${CMAKE_SOURCE_DIR}/shaders")
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(LIBRAW REQUIRED IMPORTED_TARGET libraw)
@@ -36,12 +38,16 @@ add_executable(isp_tests
                 
 target_link_libraries(isp_tests PRIVATE isp_core)
 target_include_directories(isp_tests PRIVATE third_party/doctest)
-target_compile_definitions(isp_tests PRIVATE METAL_ISP_DATA_DIR="${CMAKE_SOURCE_DIR}/data" 
-                                             METAL_ISP_SHADER_DIR="${CMAKE_SOURCE_DIR}/shaders")
+target_compile_definitions(isp_tests PRIVATE METAL_ISP_DATA_DIR="${CMAKE_SOURCE_DIR}/data")
+                                             
 
 add_executable(raw_peek apps/raw_peek.cpp)
 target_link_libraries(raw_peek PRIVATE isp_core)
 target_compile_options(raw_peek PRIVATE -Wall -Wextra -Wpedantic)
+
+add_executable(gpu_hello apps/gpu_hello.cpp)
+target_link_libraries(gpu_hello PRIVATE isp_core)
+target_compile_options(gpu_hello PRIVATE -Wall -Wextra -Wpedantic)
 
 enable_testing()
 add_test(NAME isp_tests COMMAND isp_tests)
