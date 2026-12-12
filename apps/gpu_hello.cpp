@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <iostream>
 #include <vector>
+#include <format>
 #include "gpu/invert.h"
 
 static double median(std::vector<double> values)
@@ -16,7 +17,7 @@ static double median(std::vector<double> values)
 // auto t1 = std::chrono::steady_clock::now();
 // double ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
 
-int main(int argc, char **argv)
+int main()
 {
     NS::SharedPtr<NS::AutoreleasePool> pool = NS::TransferPtr(NS::AutoreleasePool::alloc()->init());
     try
@@ -24,14 +25,14 @@ int main(int argc, char **argv)
         MetalContext ctx;
         const size_t n = size_t{7378} * 4924;
         std::vector<float> in(n);
-        for (int i = 0; i < n; i++)
+        for (size_t i = 0; i < n; i++)
             in[i] = static_cast<float>(i % 1000) / 1000.0f;
 
         // cpu runs
         std::vector<double> cpu_ms;
         std::vector<float> cpu_out;
         double ms;
-        for (int i = 0; i < 5; i++)
+        for (size_t i = 0; i < 5; i++)
         {
             auto t0 = std::chrono::steady_clock::now();
             cpu_out = invert_cpu(in);
@@ -45,7 +46,7 @@ int main(int argc, char **argv)
         double kernel_ms = 0.0;
         std::vector<double> kernel_times, wall_times;
         std::vector<float> gpu_out;
-        for (int i = 0; i < 5; i++)
+        for (size_t i = 0; i < 5; i++)
         {
             auto t0 = std::chrono::steady_clock::now();
             gpu_out = invert_gpu(ctx, in, &kernel_ms);

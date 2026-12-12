@@ -11,7 +11,7 @@ invert_cpu(const std::vector<float> &in)
     std::vector<float> out(in.size());
     if (!in.size())
         return out;
-    for (int i = 0; i < in.size(); i++)
+    for (size_t i = 0; i < in.size(); i++)
     {
         out[i] = 1.0f - in[i];
     }
@@ -38,7 +38,7 @@ std::vector<float> invert_gpu(MetalContext &ctx, const std::vector<float> &in, d
     NS::SharedPtr<MTL::Buffer> in_buf = NS::TransferPtr(ctx.device()->newBuffer(in.data(), bytes, MTL::ResourceStorageModeShared));
     NS::SharedPtr<MTL::Buffer> out_buf = NS::TransferPtr(ctx.device()->newBuffer(bytes, MTL::ResourceStorageModeShared));
     if (!in_buf || !out_buf)
-        std::runtime_error("invert_gpu: cannot allocate GPU buffers");
+        throw std::runtime_error("invert_gpu: cannot allocate GPU buffers");
 
     // setup comand buffer and encoder
     MTL::CommandBuffer *cmd = ctx.queue()->commandBuffer();
@@ -59,7 +59,7 @@ std::vector<float> invert_gpu(MetalContext &ctx, const std::vector<float> &in, d
     if (cmd->status() != MTL::CommandBufferStatusCompleted)
     {
         std::string why = cmd->error() ? cmd->error()->localizedDescription()->utf8String() : "unknown error";
-        std::runtime_error("cmd failed with: " + why);
+        throw std::runtime_error("cmd failed with: " + why);
     }
     if (gpu_ms)
     {

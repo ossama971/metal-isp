@@ -5,12 +5,13 @@ from a Nikon D800 to a finished sRGB image, first as a CPU reference and then on
 Metal**. Each stage is checked against reference numbers and, eventually, scored with objective
 image-quality metrics.
 
-> **Status:** early work in progress, Milestone 0 (project setup and first GPU kernel). Done so
-> far: build system, test framework, the core image types (`Mosaic`, `RgbImage`), and a RAW loader
+> **Status:** Milestone 0 (project setup and first GPU kernel) is done (tag `m0`). Done so far:
+> build system, test framework, the core image types (`Mosaic`, `RgbImage`), a RAW loader
 > (`load_raw`) that reads the D800's visible 7378 × 4924 Bayer mosaic and its metadata (black and
 > white level, as-shot white balance, camera matrix, CFA pattern) through LibRaw, a PNG writer,
-> `raw_peek`, a viewer for the raw mosaic, and a Metal context (`MetalContext`) that opens the GPU
-> and compiles kernels from `shaders/` at run time. Next: running the first kernel and timing it.
+> `raw_peek`, a viewer for the raw mosaic, a Metal context (`MetalContext`) that compiles kernels
+> from `shaders/` at run time, and a first GPU kernel (`invert`) checked element by element
+> against a CPU version and timed. Next: Milestone 1, the CPU reference pipeline.
 
 ## Pipeline
 
@@ -78,14 +79,55 @@ toolchain isn't needed (build-time compilation comes in Milestone 3). Editing a 
 rebuild: rerun the program or the tests. A compile error is reported as an exception carrying the
 Metal compiler's own message (`program_source:line:col: error: …`).
 
+### `gpu_hello`: first GPU numbers
+
+`invert_gpu` (`src/gpu/invert.h`) runs the `invert` kernel (`out[i] = 1 − in[i]`, one GPU thread per
+element) on shared-storage buffers and returns the result. Its CPU twin `invert_cpu` is the
+reference: the tests require all 1 000 003 elements to match exactly (a size chosen so it isn't a
+multiple of any threadgroup size). `gpu_hello` times both on one full D800 frame, 36 329 272 floats
+(145.3 MB per buffer):
+
+```bash
+./build/gpu_hello                 # Debug build
+cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release
+cmake --build build-release --target gpu_hello
+./build-release/gpu_hello         # Release build: use these numbers
+```
+
+Measured on an M3 Pro (macOS 27.2), medians of 5 runs, GPU after one warm-up call:
+
+| Build | CPU invert | GPU kernel | GPU call, wall-clock |
+|---|---|---|---|
+| Debug (`-O0`) | 299.00 ms | 4.29 ms | 240.66 ms |
+| Release (`-O3`), run 1 | 4.03 ms | 2.19 ms | 30.72 ms |
+| Release, run 2 | 4.15 ms | 2.78 ms | 31.14 ms |
+| Release, run 3 | 3.92 ms | 4.11 ms | 32.58 ms |
+
+What the numbers say:
+
+- **`invert` is memory-bound.** Each call moves 290.6 MB (read + write). At 2.19 ms that's
+  ~133 GB/s, about 88% of the M3 Pro's rated 150 GB/s, so the kernel can't get much faster. The
+  optimized CPU loop reaches ~72 GB/s. The GPU wins only by ~2× here, and sometimes not at all: the
+  GPU's clock speed varies, so the kernel time moves between ~2.2 and ~4.3 ms.
+- **Debug timings mislead.** Unoptimized, the CPU loop is ~75× slower. The GPU kernel is the same
+  in both builds, because Metal always compiles kernels with optimization.
+- **The kernel is about a tenth of the call.** The remaining ~28 ms of wall-clock is making
+  buffers, copying 145 MB in and 145 MB out, and launching the job. Keeping images on the GPU
+  between stages (Milestone 3) is what makes the GPU pay off.
+
+### Checking for autorelease leaks
+
 To check that no Objective-C temporaries leak outside an autorelease pool:
 
 ```bash
-OBJC_DEBUG_MISSING_POOLS=YES ./build/isp_tests 2>&1 | grep -c "MISSING POOLS"
+OBJC_DEBUG_MISSING_POOLS=YES ./build/isp_tests -tc="invert_gpu matches*" 2>&1 | grep -o "class [^ ]*" | sort | uniq -c
+OBJC_DEBUG_MISSING_POOLS=YES ./build/gpu_hello 2>&1 | grep -c "MISSING POOLS"
 ```
 
-The expected count is 6, all from one test's direct `device()->name()` call. Around 50 means a
-missing pool.
+Expected: `6 class AGXG15SDevice` and nothing else for the test (it comes from destroying the
+`MetalContext` at the end of the test, and is harmless), and `0` for `gpu_hello`. A class name with
+`CommandBuffer` or `ComputeContext` in it means a function that encodes GPU work has no pool.
+Don't go by the total count: a missing pool actually *lowers* it.
 
 ## Data
 
